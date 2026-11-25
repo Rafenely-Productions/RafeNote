@@ -1,6 +1,15 @@
-﻿<Router AppAssembly="typeof(MauiProgram).Assembly">
+﻿<Router AppAssembly="typeof(MauiProgram).Assembly"
+        AdditionalAssemblies="new[] { typeof(RafenelyMainLayout).Assembly }">
     <Found Context="routeData">
-        <RouteView RouteData="routeData" />
-        <FocusOnNavigate RouteData="routeData" Selector="h1" />
+        <RouteView RouteData="routeData" DefaultLayout="typeof(RafenelyMainLayout)" />
     </Found>
+    <NotFound>
+        <LayoutView Layout="typeof(RafenelyMainLayout)">
+            <section class="rn-empty-state">
+                <h1 class="rn-empty-title">Página no encontrada</h1>
+                <p class="rn-empty-description">La ruta solicitada no existe en RafeNote.</p>
+                <a class="rn-btn rn-btn--primary" href="/">Volver a Capturar</a>
+            </section>
+        </LayoutView>
+    </NotFound>
 </Router>

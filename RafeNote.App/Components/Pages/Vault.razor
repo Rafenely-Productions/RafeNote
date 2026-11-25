@@ -1,0 +1,366 @@
+@page "/vault"
+
+@inject ISparkService SparkService
+@inject IAppFeedbackService FeedbackService
+
+<section class="rn-page rn-vault-page">
+    <header class="rn-page-header">
+        <h1 class="rn-page-title">Bóveda</h1>
+        <p class="rn-page-subtitle">Explora, filtra y enriquece todas tus ideas guardadas.</p>
+    </header>
+
+    <div class="rn-vault-toolbar">
+        <div class="rn-vault-search">
+            <input type="search"
+                   class="rn-input"
+                   placeholder="Buscar por texto, título o etiqueta..."
+                   aria-label="Buscar en la bóveda"
+                   value="@_searchQuery"
+                   @oninput="HandleSearchInputAsync" />
+        </div>
+
+        <div class="rn-filter-group" role="tablist" aria-label="Filtrar por estado">
+            <button type="button"
+                    role="tab"
+                    class="rn-filter-pill @(_selectedStatus is null ? "rn-filter-pill--active" : string.Empty)"
+                    aria-selected="@(_selectedStatus is null ? "true" : "false")"
+                    @onclick="() => SelectStatusAsync(null)">
+                Todos
+            </button>
+            <button type="button"
+                    role="tab"
+                    class="rn-filter-pill @(_selectedStatus == SparkStatus.Spark ? "rn-filter-pill--active" : string.Empty)"
+                    aria-selected="@(_selectedStatus == SparkStatus.Spark ? "true" : "false")"
+                    @onclick="() => SelectStatusAsync(SparkStatus.Spark)">
+                Chispazos
+            </button>
+            <button type="button"
+                    role="tab"
+                    class="rn-filter-pill @(_selectedStatus == SparkStatus.Incubating ? "rn-filter-pill--active" : string.Empty)"
+                    aria-selected="@(_selectedStatus == SparkStatus.Incubating ? "true" : "false")"
+                    @onclick="() => SelectStatusAsync(SparkStatus.Incubating)">
+                Incubando
+            </button>
+            <button type="button"
+                    role="tab"
+                    class="rn-filter-pill @(_selectedStatus == SparkStatus.Archived ? "rn-filter-pill--active" : string.Empty)"
+                    aria-selected="@(_selectedStatus == SparkStatus.Archived ? "true" : "false")"
+                    @onclick="() => SelectStatusAsync(SparkStatus.Archived)">
+                Archivados
+            </button>
+        </div>
+    </div>
+
+    @if (_isLoading)
+    {
+        <div class="rn-card rn-vault-loading">Cargando bóveda...</div>
+    }
+    else if (_sparks.Count == 0)
+    {
+        <div class="rn-empty-state">
+            <h2 class="rn-empty-title">Sin resultados en la Bóveda</h2>
+            <p class="rn-empty-description">
+                No se encontraron ideas con el filtro actual. Prueba con otra búsqueda o captura una nueva idea.
+            </p>
+            <div class="rn-empty-actions">
+                @if (!string.IsNullOrWhiteSpace(_searchQuery) || _selectedStatus is not null)
+                {
+                    <button type="button" class="rn-btn rn-btn--subtle" @onclick="ResetFiltersAsync">
+                        Limpiar filtros
+                    </button>
+                }
+                <a class="rn-btn rn-btn--primary" href="/">Capturar chispazo</a>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="rn-vault-grid">
+            <div class="rn-vault-list" role="list">
+                @foreach (var spark in _sparks)
+                {
+                    var isSelected = _selectedSpark?.Id == spark.Id;
+                    <button type="button"
+                            role="listitem"
+                            @key="spark.Id"
+                            class="rn-vault-item @(isSelected ? "rn-vault-item--selected" : string.Empty)"
+                            @onclick="() => SelectSpark(spark)">
+                        <div class="rn-vault-item-header">
+                            <span class="rn-badge @GetStatusBadgeClass(spark.Status)">
+                                @GetStatusLabel(spark.Status)
+                            </span>
+                            <time class="rn-vault-item-date" datetime="@spark.CreatedAt.ToString("O")">
+                                @spark.CreatedAt.ToLocalTime().ToString("dd MMM")
+                            </time>
+                        </div>
+
+                        <div class="rn-vault-item-title">
+                            @(string.IsNullOrWhiteSpace(spark.GeneratedTitle) ? GetPreview(spark.RawText) : spark.GeneratedTitle)
+                        </div>
+
+                        <p class="rn-vault-item-preview">@GetPreview(spark.RawText)</p>
+
+                        @if (spark.Tags.Count > 0)
+                        {
+                            <div class="rn-tag-list">
+                                @foreach (var tag in spark.Tags.Take(3))
+                                {
+                                    <span class="rn-tag">#@tag</span>
+                                }
+                            </div>
+                        }
+                    </button>
+                }
+            </div>
+
+            <aside class="rn-card rn-vault-detail">
+                @if (_selectedSpark is null)
+                {
+                    <p class="rn-vault-detail-placeholder">Selecciona una idea de la lista para ver su detalle o añadir notas.</p>
+                }
+                else
+                {
+                    <div class="rn-detail-header">
+                        <span class="rn-badge @GetStatusBadgeClass(_selectedSpark.Status)">
+                            @GetStatusLabel(_selectedSpark.Status)
+                        </span>
+                        <time class="rn-vault-item-date" datetime="@_selectedSpark.CreatedAt.ToString("O")">
+                            Creado @_selectedSpark.CreatedAt.ToLocalTime().ToString("dd MMM yyyy · HH:mm")
+                        </time>
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(_selectedSpark.GeneratedTitle))
+                    {
+                        <h2 class="rn-detail-title">@_selectedSpark.GeneratedTitle</h2>
+                    }
+
+                    <div class="rn-detail-body">@_selectedSpark.RawText</div>
+
+                    @if (!string.IsNullOrWhiteSpace(_selectedSpark.AiExpansion))
+                    {
+                        <div class="rn-detail-expansion">
+                            <span>Contexto</span>
+                            <p>@_selectedSpark.AiExpansion</p>
+                        </div>
+                    }
+
+                    @if (_selectedSpark.Tags.Count > 0)
+                    {
+                        <div class="rn-tag-list">
+                            @foreach (var tag in _selectedSpark.Tags)
+                            {
+                                <span class="rn-tag">#@tag</span>
+                            }
+                        </div>
+                    }
+
+                    <div class="rn-detail-quick-edit">
+                        <label class="rn-detail-label" for="vault-quick-note">Añadir nota rápida</label>
+                        <textarea id="vault-quick-note"
+                                  class="rn-textarea rn-detail-textarea"
+                                  rows="3"
+                                  placeholder="Amplía esta idea..."
+                                  @bind="_quickNote"
+                                  @bind:event="oninput"
+                                  disabled="@_isMutating"></textarea>
+
+                        <div class="rn-detail-actions">
+                            <button type="button"
+                                    class="rn-btn rn-btn--primary"
+                                    disabled="@(_isMutating || string.IsNullOrWhiteSpace(_quickNote))"
+                                    @onclick="AppendQuickNoteAsync">
+                                Guardar nota
+                            </button>
+
+                            <div class="rn-detail-status-actions">
+                                @if (_selectedSpark.Status != SparkStatus.Incubating)
+                                {
+                                    <button type="button"
+                                            class="rn-btn rn-btn--success"
+                                            disabled="@_isMutating"
+                                            @onclick="() => TransitionSelectedAsync(SparkStatus.Incubating)">
+                                        Incubar
+                                    </button>
+                                }
+
+                                @if (_selectedSpark.Status != SparkStatus.Archived)
+                                {
+                                    <button type="button"
+                                            class="rn-btn rn-btn--subtle"
+                                            disabled="@_isMutating"
+                                            @onclick="() => TransitionSelectedAsync(SparkStatus.Archived)">
+                                        Archivar
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+            </aside>
+        </div>
+    }
+</section>
+
+@code {
+    private IReadOnlyList<SparkIdea> _sparks = [];
+    private SparkIdea? _selectedSpark;
+    private SparkStatus? _selectedStatus;
+    private string _searchQuery = string.Empty;
+    private string _quickNote = string.Empty;
+    private bool _isLoading = true;
+    private bool _isMutating;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadSparksAsync();
+    }
+
+    private async Task HandleSearchInputAsync(ChangeEventArgs args)
+    {
+        _searchQuery = args.Value?.ToString() ?? string.Empty;
+        await LoadSparksAsync();
+    }
+
+    private async Task SelectStatusAsync(SparkStatus? status)
+    {
+        _selectedStatus = status;
+        await LoadSparksAsync();
+    }
+
+    private async Task ResetFiltersAsync()
+    {
+        _searchQuery = string.Empty;
+        _selectedStatus = null;
+        await LoadSparksAsync();
+    }
+
+    private void SelectSpark(SparkIdea spark)
+    {
+        _selectedSpark = spark;
+        _quickNote = string.Empty;
+    }
+
+    private async Task LoadSparksAsync(Guid? preferredSelectedId = null)
+    {
+        _isLoading = _sparks.Count == 0;
+        try
+        {
+            var result = await SparkService.SearchVaultAsync(_searchQuery, _selectedStatus);
+            if (result.IsSuccess && result.Value is not null)
+            {
+                _sparks = result.Value;
+                var targetId = preferredSelectedId ?? _selectedSpark?.Id;
+                _selectedSpark = targetId.HasValue
+                    ? _sparks.FirstOrDefault(s => s.Id == targetId.Value) ?? _sparks.FirstOrDefault()
+                    : _sparks.FirstOrDefault();
+            }
+            else
+            {
+                _sparks = [];
+                _selectedSpark = null;
+                FeedbackService.ShowToast(
+                    result.Error ?? "No se pudo consultar la bóveda.",
+                    ToastLevel.Error);
+            }
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task AppendQuickNoteAsync()
+    {
+        if (_selectedSpark is null || _isMutating)
+        {
+            return;
+        }
+
+        _isMutating = true;
+        try
+        {
+            var id = _selectedSpark.Id;
+            var result = await SparkService.AppendNoteAsync(id, _quickNote);
+            if (result.IsSuccess && result.Value is not null)
+            {
+                _quickNote = string.Empty;
+                FeedbackService.ShowToast("Nota guardada.", ToastLevel.Success);
+                await LoadSparksAsync(id);
+            }
+            else
+            {
+                FeedbackService.ShowToast(
+                    result.Error ?? "No se pudo guardar la nota.",
+                    ToastLevel.Warning);
+            }
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private async Task TransitionSelectedAsync(SparkStatus targetStatus)
+    {
+        if (_selectedSpark is null || _isMutating)
+        {
+            return;
+        }
+
+        _isMutating = true;
+        try
+        {
+            var id = _selectedSpark.Id;
+            var result = await SparkService.TransitionStatusAsync(id, targetStatus);
+            if (result.IsSuccess)
+            {
+                var message = targetStatus == SparkStatus.Incubating
+                    ? "Idea movida a Incubando."
+                    : "Idea archivada.";
+
+                FeedbackService.ShowToast(
+                    message,
+                    targetStatus == SparkStatus.Incubating ? ToastLevel.Success : ToastLevel.Info);
+
+                await LoadSparksAsync(id);
+            }
+            else
+            {
+                FeedbackService.ShowToast(
+                    result.Error ?? "No se pudo cambiar el estado.",
+                    ToastLevel.Error);
+            }
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private static string GetStatusLabel(SparkStatus status) => status switch
+    {
+        SparkStatus.Spark => "Chispazo",
+        SparkStatus.Incubating => "Incubando",
+        SparkStatus.Archived => "Archivado",
+        _ => status.ToString()
+    };
+
+    private static string GetStatusBadgeClass(SparkStatus status) => status switch
+    {
+        SparkStatus.Spark => "rn-badge--spark",
+        SparkStatus.Incubating => "rn-badge--incubating",
+        SparkStatus.Archived => "rn-badge--archived",
+        _ => string.Empty
+    };
+
+    private static string GetPreview(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return string.Empty;
+        }
+
+        var singleLine = text.ReplaceLineEndings(" ").Trim();
+        return singleLine.Length <= 110 ? singleLine : $"{singleLine[..110]}…";
+    }
+}

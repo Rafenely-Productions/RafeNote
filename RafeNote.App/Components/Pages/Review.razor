@@ -1,0 +1,211 @@
+@page "/review"
+
+@inject ISparkService SparkService
+@inject IAppFeedbackService FeedbackService
+
+<section class="rn-page rn-review-page">
+    <header class="rn-page-header">
+        <div class="rn-review-top">
+            <h1 class="rn-page-title">Rescate</h1>
+            @if (_pendingCount > 0)
+            {
+                <span class="rn-badge rn-badge--spark">
+                    @_pendingCount @(_pendingCount == 1 ? "pendiente" : "pendientes")
+                </span>
+            }
+        </div>
+        <p class="rn-page-subtitle">Revisa tus chispazos de uno en uno, añade contexto y decide su destino.</p>
+    </header>
+
+    @if (_isLoading)
+    {
+        <div class="rn-card rn-review-loading">Cargando siguiente chispazo...</div>
+    }
+    else if (_currentSpark is null)
+    {
+        <div class="rn-empty-state">
+            <h2 class="rn-empty-title">Bandeja de rescate al día</h2>
+            <p class="rn-empty-description">
+                No quedan chispazos pendientes por revisar. Puedes capturar nuevas ideas o explorar tu Bóveda.
+            </p>
+            <div class="rn-empty-actions">
+                <a class="rn-btn rn-btn--primary" href="/">Capturar chispazo</a>
+                <a class="rn-btn rn-btn--subtle" href="/vault">Abrir Bóveda</a>
+            </div>
+        </div>
+    }
+    else
+    {
+        <article class="rn-card rn-review-card" @key="_currentSpark.Id">
+            <div class="rn-review-meta">
+                <span class="rn-badge rn-badge--spark">Chispazo</span>
+                <time class="rn-review-date" datetime="@_currentSpark.CreatedAt.ToString("O")">
+                    @_currentSpark.CreatedAt.ToLocalTime().ToString("dd MMM yyyy · HH:mm")
+                </time>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(_currentSpark.GeneratedTitle))
+            {
+                <h2 class="rn-review-title">@_currentSpark.GeneratedTitle</h2>
+            }
+
+            <div class="rn-review-body">@_currentSpark.RawText</div>
+
+            @if (!string.IsNullOrWhiteSpace(_currentSpark.AiExpansion))
+            {
+                <div class="rn-review-expansion">
+                    <span class="rn-review-expansion-label">Contexto</span>
+                    <p>@_currentSpark.AiExpansion</p>
+                </div>
+            }
+
+            @if (_currentSpark.Tags.Count > 0)
+            {
+                <div class="rn-tag-list">
+                    @foreach (var tag in _currentSpark.Tags)
+                    {
+                        <span class="rn-tag">#@tag</span>
+                    }
+                </div>
+            }
+
+            <div class="rn-review-note">
+                <label class="rn-review-note-label" for="review-note-input">Agregar nota adicional</label>
+                <div class="rn-review-note-row">
+                    <textarea id="review-note-input"
+                              class="rn-textarea rn-review-note-input"
+                              rows="2"
+                              placeholder="Añade una reflexión, siguiente paso o referencia..."
+                              @bind="_noteText"
+                              @bind:event="oninput"
+                              disabled="@_isBusy"></textarea>
+                    <button type="button"
+                            class="rn-btn"
+                            disabled="@(_isBusy || string.IsNullOrWhiteSpace(_noteText))"
+                            @onclick="AppendNoteAsync">
+                        Añadir nota
+                    </button>
+                </div>
+            </div>
+
+            <div class="rn-review-actions">
+                <button type="button"
+                        class="rn-btn rn-btn--subtle"
+                        disabled="@_isBusy"
+                        @onclick="() => TransitionAsync(SparkStatus.Archived)">
+                    Archivar
+                </button>
+                <button type="button"
+                        class="rn-btn rn-btn--success"
+                        disabled="@_isBusy"
+                        @onclick="() => TransitionAsync(SparkStatus.Incubating)">
+                    Incubar idea
+                </button>
+            </div>
+        </article>
+    }
+</section>
+
+@code {
+    private SparkIdea? _currentSpark;
+    private int _pendingCount;
+    private string _noteText = string.Empty;
+    private bool _isLoading = true;
+    private bool _isBusy;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadNextSparkAsync();
+    }
+
+    private async Task LoadNextSparkAsync()
+    {
+        _isLoading = true;
+        try
+        {
+            var nextResult = await SparkService.GetNextForReviewAsync();
+            var countResult = await SparkService.GetPendingReviewCountAsync();
+
+            _currentSpark = nextResult.IsSuccess ? nextResult.Value : null;
+            _pendingCount = countResult.IsSuccess ? countResult.Value : 0;
+
+            if (nextResult.IsFailure)
+            {
+                FeedbackService.ShowToast(
+                    nextResult.Error ?? "No se pudo cargar el siguiente chispazo.",
+                    ToastLevel.Error);
+            }
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task AppendNoteAsync()
+    {
+        if (_currentSpark is null || _isBusy)
+        {
+            return;
+        }
+
+        _isBusy = true;
+        try
+        {
+            var result = await SparkService.AppendNoteAsync(_currentSpark.Id, _noteText);
+            if (result.IsSuccess && result.Value is not null)
+            {
+                _currentSpark = result.Value;
+                _noteText = string.Empty;
+                FeedbackService.ShowToast("Nota agregada al chispazo.", ToastLevel.Success);
+            }
+            else
+            {
+                FeedbackService.ShowToast(
+                    result.Error ?? "No se pudo agregar la nota.",
+                    ToastLevel.Warning);
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task TransitionAsync(SparkStatus targetStatus)
+    {
+        if (_currentSpark is null || _isBusy)
+        {
+            return;
+        }
+
+        _isBusy = true;
+        try
+        {
+            var result = await SparkService.TransitionStatusAsync(_currentSpark.Id, targetStatus);
+            if (result.IsSuccess)
+            {
+                _noteText = string.Empty;
+                var message = targetStatus == SparkStatus.Incubating
+                    ? "Idea enviada a Incubación."
+                    : "Chispazo archivado.";
+
+                FeedbackService.ShowToast(
+                    message,
+                    targetStatus == SparkStatus.Incubating ? ToastLevel.Success : ToastLevel.Info);
+
+                await LoadNextSparkAsync();
+            }
+            else
+            {
+                FeedbackService.ShowToast(
+                    result.Error ?? "No se pudo actualizar el estado.",
+                    ToastLevel.Error);
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+}

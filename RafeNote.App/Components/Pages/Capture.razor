@@ -1,0 +1,136 @@
+@page "/"
+
+@inject ISparkService SparkService
+@inject IAppFeedbackService FeedbackService
+
+<section class="rn-page rn-capture-page">
+    <header class="rn-page-header">
+        <div class="rn-capture-top">
+            <h1 class="rn-page-title">Capturar</h1>
+            <a class="rn-pending-pill" href="/review" aria-label="Ir a Rescate">
+                <span class="rn-pending-dot @(_pendingCount > 0 ? "rn-pending-dot--active" : string.Empty)" aria-hidden="true"></span>
+                @if (_pendingCount == 0)
+                {
+                    <span>Sin chispazos pendientes</span>
+                }
+                else if (_pendingCount == 1)
+                {
+                    <span>1 chispazo por rescatar →</span>
+                }
+                else
+                {
+                    <span>@_pendingCount chispazos por rescatar →</span>
+                }
+            </a>
+        </div>
+        <p class="rn-page-subtitle">Anota la idea al instante sin perder el ritmo.</p>
+    </header>
+
+    <div class="rn-card rn-capture-card">
+        <label class="rn-sr-only" for="spark-capture-input">Nuevo chispazo</label>
+        <textarea id="spark-capture-input"
+                  @ref="_textareaRef"
+                  class="rn-textarea rn-capture-textarea"
+                  rows="7"
+                  placeholder="Escribe un chispazo, idea o pensamiento..."
+                  @bind="_rawText"
+                  @bind:event="oninput"
+                  @onkeydown="HandleKeyDownAsync"
+                  disabled="@_isSaving"></textarea>
+
+        <div class="rn-capture-footer">
+            <span class="rn-shortcut-hint">
+                <kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>Enter</kbd> para guardar
+            </span>
+
+            <button type="button"
+                    class="rn-btn rn-btn--primary"
+                    disabled="@(_isSaving || string.IsNullOrWhiteSpace(_rawText))"
+                    @onclick="SaveSparkAsync">
+                @(_isSaving ? "Guardando..." : "Guardar")
+            </button>
+        </div>
+    </div>
+</section>
+
+@code {
+    private ElementReference _textareaRef;
+    private string _rawText = string.Empty;
+    private int _pendingCount;
+    private bool _isSaving;
+    private bool _shouldFocusInput;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await RefreshPendingCountAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender || _shouldFocusInput)
+        {
+            _shouldFocusInput = false;
+            await TryFocusInputAsync();
+        }
+    }
+
+    private async Task HandleKeyDownAsync(KeyboardEventArgs args)
+    {
+        if ((args.CtrlKey || args.MetaKey) && string.Equals(args.Key, "Enter", StringComparison.Ordinal))
+        {
+            await SaveSparkAsync();
+        }
+    }
+
+    private async Task SaveSparkAsync()
+    {
+        if (_isSaving)
+        {
+            return;
+        }
+
+        _isSaving = true;
+        try
+        {
+            var result = await SparkService.CaptureSparkAsync(_rawText);
+            if (result.IsSuccess)
+            {
+                _rawText = string.Empty;
+                FeedbackService.ShowToast("Chispazo guardado.", ToastLevel.Success);
+                await RefreshPendingCountAsync();
+                _shouldFocusInput = true;
+            }
+            else
+            {
+                FeedbackService.ShowToast(
+                    result.Error ?? "No se pudo guardar el chispazo.",
+                    ToastLevel.Warning);
+            }
+        }
+        finally
+        {
+            _isSaving = false;
+        }
+    }
+
+    private async Task RefreshPendingCountAsync()
+    {
+        var countResult = await SparkService.GetPendingReviewCountAsync();
+        if (countResult.IsSuccess)
+        {
+            _pendingCount = countResult.Value;
+        }
+    }
+
+    private async Task TryFocusInputAsync()
+    {
+        try
+        {
+            await _textareaRef.FocusAsync();
+        }
+        catch (InvalidOperationException)
+        {
+            // Ignored if the element is not yet attached or render context is unavailable.
+        }
+    }
+}
