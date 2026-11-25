@@ -1,9 +1,9 @@
 # RafeNote & Rafenely.UI.Foundation — Reglas del Repositorio
 
 ## Stack y Entorno
-- **Runtime:** .NET 10 (`Nullable: enable`, `ImplicitUsings: enable`).
+- **Runtime:** .NET 11 (`Nullable: enable`, `ImplicitUsings: enable`).
 - **App Host:** .NET MAUI Blazor Hybrid (Windows, macOS, Android).
-- **Target principal de iteración local:** `net10.0-maccatalyst` (no levantar emuladores de Android salvo que se pida explícitamente).
+- **Target principal de iteración local:** `net11.0-maccatalyst` (no levantar emuladores de Android salvo que se pida explícitamente).
 - **Datos:** EF Core + SQLite (`FileSystem.AppDataDirectory/rafenote.db`).
 - **Pruebas:** xUnit, NSubstitute, bUnit, EF Core SQLite `:memory:`.
 

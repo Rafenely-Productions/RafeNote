@@ -1,0 +1,11 @@
+﻿<ContentPage xmlns:local="clr-namespace:RafeNote.App"
+             xmlns:components="clr-namespace:RafeNote.App.Components"
+             x:Class="RafeNote.App.MainPage">
+
+    <BlazorWebView x:Name="blazorWebView" HostPage="wwwroot/index.html">
+        <BlazorWebView.RootComponents>
+            <RootComponent Selector="#app" ComponentType="{x:Type components:Routes}" />
+        </BlazorWebView.RootComponents>
+    </BlazorWebView>
+
+</ContentPage>
