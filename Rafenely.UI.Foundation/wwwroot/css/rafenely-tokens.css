@@ -1,0 +1,172 @@
+/* ==========================================================================
+   Rafenely.UI.Foundation — Design Tokens
+   Dark mode is the default theme (:root and [data-theme="dark"]).
+   Light mode is activated via [data-theme="light"].
+   ========================================================================== */
+
+:root,
+[data-theme="dark"] {
+    color-scheme: dark;
+
+    /* Surfaces */
+    --rf-bg-canvas: #0b0e14;
+    --rf-bg-surface: #131823;
+    --rf-bg-surface-elevated: #1b2231;
+    --rf-bg-surface-hover: #222b3d;
+    --rf-bg-nav: #0f141e;
+    --rf-bg-input: #0e131d;
+
+    /* Borders */
+    --rf-border-subtle: rgba(148, 163, 184, 0.14);
+    --rf-border-strong: rgba(148, 163, 184, 0.28);
+    --rf-border-focus: #818cf8;
+
+    /* Typography colors */
+    --rf-text-primary: #f1f5f9;
+    --rf-text-secondary: #94a3b8;
+    --rf-text-muted: #64748b;
+    --rf-text-inverse: #0b0e14;
+
+    /* Brand accent */
+    --rf-accent: #818cf8;
+    --rf-accent-hover: #6366f1;
+    --rf-accent-subtle: rgba(129, 140, 248, 0.14);
+    --rf-accent-contrast: #ffffff;
+
+    /* Semantic feedback tones */
+    --rf-info: #38bdf8;
+    --rf-info-bg: rgba(56, 189, 248, 0.12);
+    --rf-info-border: rgba(56, 189, 248, 0.35);
+
+    --rf-success: #34d399;
+    --rf-success-bg: rgba(52, 211, 153, 0.12);
+    --rf-success-border: rgba(52, 211, 153, 0.35);
+
+    --rf-warning: #fbbf24;
+    --rf-warning-bg: rgba(251, 191, 36, 0.12);
+    --rf-warning-border: rgba(251, 191, 36, 0.35);
+
+    --rf-error: #f87171;
+    --rf-error-bg: rgba(248, 113, 113, 0.14);
+    --rf-error-border: rgba(248, 113, 113, 0.4);
+
+    /* Typography */
+    --rf-font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, "Helvetica Neue", Arial, sans-serif;
+    --rf-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+
+    --rf-text-xs: 0.75rem;
+    --rf-text-sm: 0.875rem;
+    --rf-text-base: 1rem;
+    --rf-text-lg: 1.125rem;
+    --rf-text-xl: 1.375rem;
+    --rf-text-2xl: 1.75rem;
+
+    --rf-line-height-tight: 1.25;
+    --rf-line-height-normal: 1.5;
+    --rf-line-height-relaxed: 1.65;
+
+    /* Spacing */
+    --rf-space-1: 0.25rem;
+    --rf-space-2: 0.5rem;
+    --rf-space-3: 0.75rem;
+    --rf-space-4: 1rem;
+    --rf-space-5: 1.25rem;
+    --rf-space-6: 1.5rem;
+    --rf-space-8: 2rem;
+    --rf-space-10: 2.5rem;
+    --rf-space-12: 3rem;
+
+    /* Radii */
+    --rf-radius-sm: 0.375rem;
+    --rf-radius-md: 0.625rem;
+    --rf-radius-lg: 0.875rem;
+    --rf-radius-xl: 1.25rem;
+    --rf-radius-full: 9999px;
+
+    /* Elevation */
+    --rf-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+    --rf-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.42);
+    --rf-shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.55);
+
+    /* Shell dimensions */
+    --rf-sidebar-width: 248px;
+    --rf-bottom-nav-height: 64px;
+    --rf-content-max-width: 960px;
+
+    /* Motion */
+    --rf-transition-fast: 140ms ease;
+    --rf-transition-normal: 220ms ease;
+
+    /* Layers */
+    --rf-z-nav: 20;
+    --rf-z-toast: 100;
+}
+
+[data-theme="light"] {
+    color-scheme: light;
+
+    /* Surfaces */
+    --rf-bg-canvas: #f8fafc;
+    --rf-bg-surface: #ffffff;
+    --rf-bg-surface-elevated: #ffffff;
+    --rf-bg-surface-hover: #f1f5f9;
+    --rf-bg-nav: #ffffff;
+    --rf-bg-input: #f8fafc;
+
+    /* Borders */
+    --rf-border-subtle: rgba(15, 23, 42, 0.09);
+    --rf-border-strong: rgba(15, 23, 42, 0.2);
+    --rf-border-focus: #4f46e5;
+
+    /* Typography colors */
+    --rf-text-primary: #0f172a;
+    --rf-text-secondary: #475569;
+    --rf-text-muted: #64748b;
+    --rf-text-inverse: #ffffff;
+
+    /* Brand accent */
+    --rf-accent: #4f46e5;
+    --rf-accent-hover: #4338ca;
+    --rf-accent-subtle: rgba(79, 70, 229, 0.1);
+    --rf-accent-contrast: #ffffff;
+
+    /* Semantic feedback tones */
+    --rf-info: #0284c7;
+    --rf-info-bg: rgba(2, 132, 199, 0.1);
+    --rf-info-border: rgba(2, 132, 199, 0.3);
+
+    --rf-success: #059669;
+    --rf-success-bg: rgba(5, 150, 105, 0.1);
+    --rf-success-border: rgba(5, 150, 105, 0.3);
+
+    --rf-warning: #d97706;
+    --rf-warning-bg: rgba(217, 119, 6, 0.1);
+    --rf-warning-border: rgba(217, 119, 6, 0.3);
+
+    --rf-error: #dc2626;
+    --rf-error-bg: rgba(220, 38, 38, 0.1);
+    --rf-error-border: rgba(220, 38, 38, 0.32);
+
+    /* Elevation */
+    --rf-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+    --rf-shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+    --rf-shadow-lg: 0 16px 40px rgba(15, 23, 42, 0.12);
+}
+
+/* Base defaults */
+html,
+body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--rf-bg-canvas);
+    color: var(--rf-text-primary);
+    font-family: var(--rf-font-sans);
+    line-height: var(--rf-line-height-normal);
+    -webkit-font-smoothing: antialiased;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
