@@ -8,7 +8,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="bunit" Version="2.15.2" />
     <PackageReference Include="coverlet.collector" Version="6.0.4" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.0" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
@@ -24,7 +23,7 @@
   <ItemGroup>
     <ProjectReference Include="..\RafeNote.Core\RafeNote.Core.csproj" />
     <ProjectReference Include="..\RafeNote.Infrastructure\RafeNote.Infrastructure.csproj" />
-    <ProjectReference Include="..\Rafenely.UI.Foundation\Rafenely.UI.Foundation.csproj" />
+    <ProjectReference Include="..\..\..\Rafenely.UI.Foundation\src\Rafenely.UI.Foundation\Rafenely.UI.Foundation.csproj" />
   </ItemGroup>
 
 </Project>

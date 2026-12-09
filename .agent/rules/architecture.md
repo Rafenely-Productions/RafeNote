@@ -5,12 +5,13 @@
 - **App Host:** .NET MAUI Blazor Hybrid (Windows, macOS, Android).
 - **Target principal de iteración local:** `net11.0-maccatalyst` (no levantar emuladores de Android salvo que se pida explícitamente).
 - **Datos:** EF Core + SQLite (`FileSystem.AppDataDirectory/rafenote.db`).
-- **Pruebas:** xUnit, NSubstitute, bUnit, EF Core SQLite `:memory:`.
+- **Pruebas:** xUnit, NSubstitute, EF Core SQLite `:memory:` (las pruebas `bUnit` de `Rafenely.UI.Foundation` viven en su propio repositorio).
 
 ## Mapa de Proyectos y Fronteras Estrictas (Clean Architecture)
 Respeta el grafo de dependencias sin excepciones:
 
-1. **`Rafenely.UI.Foundation`** *(Razor Class Library)*
+1. **`Rafenely.UI.Foundation`** *(Razor Class Library — repositorio externo)*
+   - **Ubicación:** Repositorio independiente en `~/Repos/RafeStudios/Rafenely.UI.Foundation/` (conectado por referencia de proyecto relativa `../../Rafenely.UI.Foundation/src/Rafenely.UI.Foundation/Rafenely.UI.Foundation.csproj` desde `RafeNote.sln` y `../../../Rafenely.UI.Foundation/src/Rafenely.UI.Foundation/Rafenely.UI.Foundation.csproj` desde los `.csproj` hijos).
    - **Propósito:** Librería reutilizable de UI (layout responsivo, navegación DI, toasts, tema, `/settings`).
    - **Prohibido:** Cero referencias a `Microsoft.Maui.*` o `RafeNote.*`.
    - **Contratos clave:** `NavItem`, `IAppFeedbackService`, `IPreferencesStore`, `ISettingSection`, `AddRafenelyUI()`, `RafenelyMainLayout`, `SettingsPage`.
@@ -30,7 +31,7 @@ Respeta el grafo de dependencias sin excepciones:
    - **Regla:** Implementa `MauiPreferencesStore : IPreferencesStore` usando `Preferences.Default`. Usa `RafenelyMainLayout` en `Routes.razor` con `AdditionalAssemblies` apuntando a `Rafenely.UI.Foundation`. No crear un `MainLayout` propio.
 
 5. **`RafeNote.Tests`** *(xUnit)*
-   - Cubre lógica de `Core` (mocks con NSubstitute), integración de `Infrastructure` (SQLite `:memory:`) y componentes/DI de `Rafenely.UI.Foundation` (bUnit).
+   - Cubre lógica de `Core` (mocks con NSubstitute) e integración de `Infrastructure` (SQLite `:memory:`). Las pruebas unitarias/bUnit de `Rafenely.UI.Foundation` viven en `~/Repos/RafeStudios/Rafenely.UI.Foundation/tests/Rafenely.UI.Foundation.Tests/`.
 
 ## Estándares de Código
 - **SOLID:** Sin lógica de negocio en archivos `.razor`; toda acción delega a `ISparkService` o servicios inyectados.
@@ -46,6 +47,6 @@ Respeta el grafo de dependencias sin excepciones:
 
 ## Estructura del Workspace (IMPORTANTE)
 - El workspace abierto es `RafeNote/`, pero el repositorio Git vive estrictamente en `./RafeNote_App/`.
-- Crea `RafeNote.sln` y los 5 proyectos exclusivamente dentro de `RafeNote_App/`.
+- `RafeNote.sln` y los 4 proyectos propios de RafeNote (`RafeNote.Core`, `RafeNote.Infrastructure`, `RafeNote.App`, `RafeNote.Tests`) viven dentro de `RafeNote_App/`; `Rafenely.UI.Foundation` vive en su propio repositorio `~/Repos/RafeStudios/Rafenely.UI.Foundation/`.
 - Ejecuta todos los comandos `dotnet` y `git` usando `RafeNote_App/` como directorio de trabajo.
 - La carpeta `_local/` en la raíz contiene archivos locales fuera de Git (imágenes, data, referencia); nunca crees código fuente ahí.
